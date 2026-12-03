@@ -3,13 +3,28 @@
   const TZ_N = "Asia/Hong_Kong";
   const HK_OFFSET_MIN = 8 * 60; // Hong Kong has no DST
 
-  const $ = (id) => document.getElementById(id);
-  let state = { t: "", d: "60", ec: "", en: "", n: "", s: [] };
+  // Defaults used when the page is opened without a shared link.
+  // Slots chosen from Chris's calendar (3–11 Dec 2026): free of timed events.
+  const DEFAULT_STATE = {
+    t: "BFA × Chris AI 補習班",
+    d: "60",
+    ec: "chrischungck028@gmail.com",
+    en: "NigelAI@barefoot.asia",
+    n: "",
+    s: [
+      { id: "s1", date: "2026-12-04", time: "10:00", c: true, n: false }, // Fri, no timed events
+      { id: "s2", date: "2026-12-06", time: "10:00", c: true, n: false }, // Sun, no timed events
+      { id: "s3", date: "2026-12-10", time: "16:00", c: true, n: false }, // Thu, after CSAA sessions end (14:00 HK)
+      { id: "s4", date: "2026-12-11", time: "11:00", c: true, n: false }, // Fri, before 17:30 HK commitment
+    ],
+  };
 
-  // ---------- encoding helpers (state lives in the URL hash so both people see the same data) ----------
+  const $ = (id) => document.getElementById(id);
+  let state = null;
+
+  // ---------- state in URL hash (both people open the same link and see the same data) ----------
   function encodeState(obj) {
-    const json = JSON.stringify(obj);
-    const bytes = new TextEncoder().encode(json);
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
     let bin = "";
     bytes.forEach((b) => (bin += String.fromCharCode(b)));
     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -25,30 +40,28 @@
       return null;
     }
   }
-  function loadFromHash() {
+  function loadState() {
     const h = location.hash.replace(/^#/, "");
-    if (!h) return;
-    const obj = decodeState(h);
-    if (obj) state = { ...state, ...obj };
+    const obj = h ? decodeState(h) : null;
+    state = obj ? { ...DEFAULT_STATE, ...obj } : JSON.parse(JSON.stringify(DEFAULT_STATE));
   }
   function saveToHash() {
     history.replaceState(null, "", "#" + encodeState(state));
   }
 
   // ---------- time helpers ----------
-  // Convert a Hong Kong local date+time to a real instant (UTC ms).
   function hkToUtcMs(dateStr, timeStr) {
     const [y, m, d] = dateStr.split("-").map(Number);
     const [hh, mm] = timeStr.split(":").map(Number);
     return Date.UTC(y, m - 1, d, hh, mm) - HK_OFFSET_MIN * 60 * 1000;
   }
+  const fmtOpts = (tz) => ({
+    timeZone: tz, year: "numeric", month: "numeric", day: "numeric",
+    weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false,
+  });
   function fmt(ms, tz) {
-    return new Intl.DateTimeFormat("zh-HK", {
-      timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
-      weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false,
-    }).format(new Date(ms));
+    return new Intl.DateTimeFormat("zh-HK", fmtOpts(tz)).format(new Date(ms));
   }
-  // ISO-like string with the correct offset for the given zone at that instant.
   function isoWithOffset(ms, tz) {
     const parts = Object.fromEntries(
       new Intl.DateTimeFormat("en-CA", {
@@ -57,35 +70,45 @@
         timeZoneName: "longOffset",
       }).formatToParts(new Date(ms)).map((p) => [p.type, p.value])
     );
-    const off = (parts.timeZoneName || "GMT+00:00").replace("GMT", "") || "+00:00";
-    const offset = off === "" ? "+00:00" : off;
+    const offset = (parts.timeZoneName || "GMT").replace("GMT", "") || "+00:00";
     return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`;
   }
-  function slotLabelHK(s) { return fmt(hkToUtcMs(s.date, s.time), TZ_N); }
-  function slotLabelSYD(s) { return fmt(hkToUtcMs(s.date, s.time), TZ_C); }
+  const sortKey = (s) => hkToUtcMs(s.date, s.time);
+  const slotHK = (s) => fmt(sortKey(s), TZ_N);
+  const slotSYD = (s) => fmt(sortKey(s), TZ_C);
+
+  // ---------- clocks ----------
+  function tickClocks() {
+    const f = (tz) => new Intl.DateTimeFormat("zh-HK", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false, month: "numeric", day: "numeric", weekday: "short" }).format(new Date());
+    $("clockSyd").textContent = f(TZ_C);
+    $("clockHk").textContent = f(TZ_N);
+  }
 
   // ---------- rendering ----------
-  function renderTable() {
-    const tbody = $("slotTable").querySelector("tbody");
-    tbody.innerHTML = "";
-    const sorted = [...state.s].sort((a, b) => hkToUtcMs(a.date, a.time) - hkToUtcMs(b.date, b.time));
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function renderSlots() {
+    const list = $("slotList");
+    const sorted = [...state.s].sort((a, b) => sortKey(a) - sortKey(b));
     $("emptyHint").style.display = sorted.length ? "none" : "block";
-    sorted.forEach((s) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${slotLabelHK(s)}</td>
-        <td>${slotLabelSYD(s)}</td>
-        <td><label class="toggle ${s.c ? "on-c" : ""}"><input type="checkbox" data-id="${s.id}" data-who="c" ${s.c ? "checked" : ""}> Chris</label></td>
-        <td><label class="toggle ${s.n ? "on-n" : ""}"><input type="checkbox" data-id="${s.id}" data-who="n" ${s.n ? "checked" : ""}> Nigel</label></td>
-        <td><button class="danger" data-del="${s.id}">刪除</button></td>`;
-      tbody.appendChild(tr);
-    });
+    list.innerHTML = sorted.map((s) => `
+      <div class="slot">
+        <div class="times">
+          <span class="hk">香港 ${esc(slotHK(s))}</span>
+          <span class="syd">悉尼 ${esc(slotSYD(s))}</span>
+        </div>
+        <button class="del" type="button" data-del="${esc(s.id)}" aria-label="刪除此時段">刪除</button>
+        <div class="switches">
+          <label class="switch"><input type="checkbox" data-id="${esc(s.id)}" data-who="c" ${s.c ? "checked" : ""}><span class="track"></span>Chris 有空</label>
+          <label class="switch"><input type="checkbox" data-id="${esc(s.id)}" data-who="n" ${s.n ? "checked" : ""}><span class="track"></span>Nigel 有空</label>
+        </div>
+      </div>`).join("");
   }
 
   function matches() {
-    return state.s
-      .filter((s) => s.c && s.n)
-      .sort((a, b) => hkToUtcMs(a.date, a.time) - hkToUtcMs(b.date, b.time));
+    return state.s.filter((s) => s.c && s.n).sort((a, b) => sortKey(a) - sortKey(b));
   }
 
   function renderResult() {
@@ -93,29 +116,18 @@
     const oneSide = state.s.filter((s) => s.c !== s.n);
     const box = $("result");
     if (!state.s.length) {
-      box.className = "hint";
-      box.textContent = "尚未加入時段。";
+      box.innerHTML = `<p class="headline wait">尚未加入時段</p>`;
     } else if (both.length) {
-      box.className = "";
-      box.innerHTML = `<p class="match">兩人共同有空的時段：${both.length} 個</p>` +
-        both.map((s) => `<div>• 香港 ${slotLabelHK(s)}　｜　悉尼 ${slotLabelSYD(s)}</div>`).join("");
+      box.innerHTML = `<p class="headline ok">兩人共同有空：${both.length} 個時段</p>
+        <ul>${both.map((s) => `<li>香港 ${esc(slotHK(s))}　·　悉尼 ${esc(slotSYD(s))}</li>`).join("")}</ul>` +
+        (oneSide.length ? `<p class="note">另有 ${oneSide.length} 個時段只有一方勾選。</p>` : "");
     } else {
-      box.className = "hint";
-      box.textContent = "暫時未有共同時段。" + (oneSide.length ? "（部分時段只有一方勾選）" : "");
+      box.innerHTML = `<p class="headline wait">暫時未有共同時段</p>` +
+        (oneSide.length ? `<p class="note">${oneSide.length} 個時段只有一方勾選，請雙方再確認。</p>` : "");
     }
-    if (oneSide.length && both.length) {
-      box.innerHTML += `<p class="hint">尚有 ${oneSide.length} 個時段只有一方勾選。</p>`;
-    }
-    // dropdown for the chosen slot
     const sel = $("pickSlot");
     const prev = sel.value;
-    sel.innerHTML = "";
-    both.forEach((s) => {
-      const o = document.createElement("option");
-      o.value = s.id;
-      o.textContent = `香港 ${slotLabelHK(s)}（悉尼 ${slotLabelSYD(s)}）`;
-      sel.appendChild(o);
-    });
+    sel.innerHTML = both.map((s) => `<option value="${esc(s.id)}">香港 ${esc(slotHK(s))}（悉尼 ${esc(slotSYD(s))}）</option>`).join("");
     if (prev && both.some((s) => s.id === prev)) sel.value = prev;
   }
 
@@ -128,11 +140,10 @@
   }
 
   function renderAll() {
-    renderTable();
+    renderSlots();
     renderResult();
   }
 
-  // ---------- events ----------
   function readInputs() {
     state.t = $("title").value.trim();
     state.d = $("duration").value.trim() || "60";
@@ -141,6 +152,24 @@
     state.n = $("notes").value.trim();
   }
 
+  function setStatus(msg, bad) {
+    const el = $("status");
+    el.textContent = msg;
+    el.classList.toggle("bad", !!bad);
+  }
+
+  async function copyText(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+    }
+    setStatus(okMsg);
+  }
+
+  // ---------- events ----------
   ["title", "duration", "emailC", "emailN", "notes"].forEach((id) =>
     $(id).addEventListener("input", () => { readInputs(); saveToHash(); })
   );
@@ -149,12 +178,11 @@
     const date = $("newDate").value;
     const time = $("newTime").value;
     if (!date || !time) { setStatus("請先選擇日期及時間。", true); return; }
-    const id = Math.random().toString(36).slice(2, 9);
-    state.s.push({ id, date, time, c: false, n: false });
+    state.s.push({ id: Math.random().toString(36).slice(2, 9), date, time, c: false, n: false });
     saveToHash(); renderAll(); setStatus("已加入時段。");
   });
 
-  $("slotTable").addEventListener("change", (e) => {
+  $("slotList").addEventListener("change", (e) => {
     const cb = e.target;
     if (cb.matches("input[type=checkbox][data-id]")) {
       const s = state.s.find((x) => x.id === cb.dataset.id);
@@ -163,42 +191,23 @@
     }
   });
 
-  $("slotTable").addEventListener("click", (e) => {
+  $("slotList").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-del]");
     if (!btn) return;
     state.s = state.s.filter((x) => x.id !== btn.dataset.del);
     saveToHash(); renderAll();
   });
 
-  function setStatus(msg, bad) {
-    const el = $("status");
-    el.textContent = msg;
-    el.style.color = bad ? "var(--bad)" : "var(--ok)";
-  }
-
-  async function copyText(text, okMsg) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setStatus(okMsg);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      document.execCommand("copy"); ta.remove();
-      setStatus(okMsg);
-    }
-  }
-
   $("copyLink").addEventListener("click", () => {
     readInputs(); saveToHash();
-    copyText(location.href.split("#")[0] + "#" + encodeState(state), "已複製分享連結（將此連結傳俾對方）。");
+    copyText(location.href, "已複製分享連結，傳俾對方即可。");
   });
 
   function buildPrompt() {
     readInputs();
-    const sel = $("pickSlot");
-    const chosen = state.s.find((s) => s.id === sel.value);
+    const chosen = state.s.find((s) => s.id === $("pickSlot").value);
     if (!chosen) return null;
-    const ms = hkToUtcMs(chosen.date, chosen.time);
+    const ms = sortKey(chosen);
     const durMin = parseInt(state.d, 10) || 60;
     const endMs = ms + durMin * 60 * 1000;
     const attendees = [state.ec, state.en].filter(Boolean);
@@ -211,14 +220,16 @@
       `對應悉尼時間（Australia/Sydney）：${isoWithOffset(ms, TZ_C)} 至 ${isoWithOffset(endMs, TZ_C)}`,
       `會議長度：${durMin} 分鐘`,
       attendees.length ? `參加者電郵：${attendees.join(", ")}` : "參加者電郵：（未填，請先向我確認）",
-      state.n ? `備註 / 議程：${state.n}` : "",
+    ];
+    if (state.n) lines.push(`備註 / 議程：${state.n}`);
+    lines.push(
       "",
       "要求：",
       "1. 建立 Google Calendar 活動，時區設為 Asia/Hong_Kong，並附上 Google Meet 會議連結。",
       "2. 邀請以上參加者，並發送邀請電郵。",
       "3. 完成後回覆：會議連結（Meet URL）、活動連結、以及兩地時間。",
-      "4. 如以上資料有缺漏或衝突，請先問我，不要自行猜測。",
-    ].filter((l) => l !== null);
+      "4. 如以上資料有缺漏或衝突，請先問我，不要自行猜測。"
+    );
     return lines.join("\n");
   }
 
@@ -238,7 +249,7 @@
   $("copyPrompt").addEventListener("click", () => copyText($("promptOut").textContent, "已複製指令，可貼去 ChatGPT。"));
 
   $("clearAll").addEventListener("click", () => {
-    if (!confirm("確定清空所有資料？")) return;
+    if (!confirm("確定清空所有時段及資料？")) return;
     state = { t: "", d: "60", ec: "", en: "", n: "", s: [] };
     saveToHash(); renderInputs(); renderAll();
     $("promptOut").textContent = "（未產生）";
@@ -247,10 +258,12 @@
   });
 
   // ---------- init ----------
-  loadFromHash();
+  loadState();
   renderInputs();
   renderAll();
-  // default date input = tomorrow (HK)
+  saveToHash();
   const tomorrow = new Date(Date.now() + 8 * 3600e3 + 24 * 3600e3).toISOString().slice(0, 10);
   $("newDate").value = tomorrow;
+  tickClocks();
+  setInterval(tickClocks, 30000);
 })();

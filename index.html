@@ -2,138 +2,190 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議時間安排 · Sydney ↔ Hong Kong</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>BFA × Chris · AI 補習班 會議安排</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e2e5ea; --accent:#2563eb; --ok:#16a34a; --bad:#dc2626; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Helvetica Neue", Arial, sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
-  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 60px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
-  h2 { font-size: 1.05rem; margin: 0 0 12px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
-  input[type=text], input[type=date], input[type=time], input[type=email], textarea {
-    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background:#fff;
+  /* Barefoot Asia palette: black / white / teal accent #108474, Jost typeface.
+     Apple HIG principles: clarity (plain type, high contrast), deference (content first),
+     depth (grouped inset cards, subtle separators), 44pt minimum touch targets. */
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --ink: #1c1c1c;
+    --muted: #6a6a6a;
+    --line: #e5e5ea;
+    --accent: #108474;
+    --accent-soft: #e6f2f0;
+    --ok: #108474;
+    --bad: #c0392b;
+    --radius: 14px;
+    --font: "Jost", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Helvetica Neue", Arial, sans-serif;
   }
-  textarea { min-height: 70px; resize: vertical; }
-  .row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
-  .row > div { flex: 1; min-width: 140px; }
-  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
-  button.ghost { background: #fff; color: var(--accent); }
-  button.danger { background:#fff; color: var(--bad); border-color: #f1b5b5; }
-  button:disabled { opacity:.5; cursor: default; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  th { color: var(--muted); font-weight: 600; font-size: .82rem; }
-  .toggle { display:inline-flex; align-items:center; gap:6px; cursor:pointer; padding:4px 10px; border:1px solid var(--line); border-radius:999px; user-select:none; }
-  .toggle input { margin: 0; }
-  .toggle.on-c { background:#e0ecff; border-color:#93b4f5; }
-  .toggle.on-n { background:#dcfce7; border-color:#86d9a3; }
-  .match { color: var(--ok); font-weight: 600; }
-  .tz { color: var(--muted); font-size: .82rem; }
-  .hint { color: var(--muted); font-size: .85rem; }
-  .pill { display:inline-block; font-size:.78rem; padding:2px 8px; border-radius:999px; background:#eef2ff; color:#3730a3; margin-left:6px; }
-  pre { white-space: pre-wrap; word-break: break-word; background:#0f172a; color:#e2e8f0; padding:14px; border-radius:10px; font-size:.86rem; max-height: 360px; overflow:auto; }
-  .status { font-size:.85rem; color: var(--ok); min-height: 1.2em; }
-  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.5; font-size: 17px; -webkit-font-smoothing: antialiased; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 72px; }
+
+  header { padding: 8px 4px 20px; }
+  .brand { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 6px; }
+  h1 { font-size: 34px; line-height: 1.15; font-weight: 700; margin: 0 0 8px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0; font-size: 15px; }
+  .clocks { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .clock { background: var(--card); border-radius: 10px; padding: 8px 12px; font-size: 14px; color: var(--muted); border: 1px solid var(--line); }
+  .clock b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+
+  .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 26px 16px 8px; font-weight: 500; }
+  .group { background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .pad { padding: 16px 18px; }
+
+  .field { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); min-height: 52px; }
+  .field:first-child { border-top: none; }
+  .field label { color: var(--ink); font-size: 16px; }
+  input[type=text], input[type=email], input[type=date], input[type=time], select, textarea {
+    font: inherit; font-size: 16px; color: var(--ink); width: 100%; border: none; outline: none; background: transparent; padding: 8px 0; min-height: 34px;
+  }
+  input::placeholder, textarea::placeholder { color: #b0b0b5; }
+  textarea { resize: vertical; min-height: 64px; }
+  input:focus, select:focus, textarea:focus { color: var(--accent); }
+  .field:focus-within { background: #fbfffe; }
+
+  .toolbar { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .toolbar .grow { flex: 1; min-width: 150px; }
+  .toolbar small { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .toolbar input { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; font-size: 16px; }
+
+  .btn { font: inherit; font-size: 16px; font-weight: 500; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; transition: opacity .15s, background .15s; white-space: nowrap; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { opacity: .9; }
+  .btn.plain { background: var(--accent-soft); color: var(--accent); }
+  .btn.quiet { background: transparent; color: var(--bad); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Slot list (iOS-style rows) */
+  .slot { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 14px 18px; border-top: 1px solid var(--line); align-items: center; }
+  .slot:first-child { border-top: none; }
+  .slot .times { font-size: 16px; }
+  .slot .times .hk { font-weight: 600; }
+  .slot .times .syd { color: var(--muted); font-size: 14px; display: block; }
+  .slot .del { font-size: 14px; color: var(--bad); background: none; border: none; cursor: pointer; padding: 8px; min-height: 44px; }
+  .slot .switches { grid-column: 1 / -1; display: flex; gap: 14px; flex-wrap: wrap; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: 15px; user-select: none; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch .track { width: 51px; height: 31px; border-radius: 999px; background: #e9e9eb; position: relative; transition: background .2s; flex: none; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(20px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .empty { padding: 18px; color: var(--muted); font-size: 15px; }
+
+  .result { padding: 18px; }
+  .result .headline { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  .result .headline.ok { color: var(--ok); }
+  .result .headline.wait { color: var(--muted); font-weight: 500; }
+  .result ul { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .result li { padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .result li:first-child { border-top: none; }
+  .note { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px 18px; border-bottom: 1px solid var(--line); align-items: center; }
+  .pick { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .pick label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .pick select { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; background: #fff; }
+  .prompt-wrap { padding: 16px 18px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #f5f5f7; color: var(--ink); padding: 14px; border-radius: 12px; font-size: 14px; line-height: 1.6; max-height: 340px; overflow: auto; margin: 0; font-family: ui-monospace, "SF Mono", Menlo, monospace; border: 1px solid var(--line); }
+  .status { font-size: 14px; color: var(--ok); min-height: 1.4em; padding: 0 18px 14px; }
+  .status.bad { color: var(--bad); }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 28px; }
+    .field { grid-template-columns: 1fr; gap: 4px; }
+    .toolbar .btn { width: 100%; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>會議時間安排</h1>
-  <p class="sub">Chris（悉尼 Australia/Sydney）× Nigel（香港 Asia/Hong_Kong）· 兩人開同一條連結即可同步睇到同一份資料</p>
-
-  <!-- 1. Meeting details -->
-  <section class="card">
-    <h2>1. 會議資料</h2>
-    <div class="grid">
-      <div>
-        <label for="title">會議主題</label>
-        <input type="text" id="title" placeholder="例：SUSHUM 項目進度討論">
-      </div>
-      <div>
-        <label for="duration">會議長度（分鐘）</label>
-        <input type="text" id="duration" value="60" inputmode="numeric">
-      </div>
-      <div>
-        <label for="emailC">Chris 電郵</label>
-        <input type="email" id="emailC" placeholder="cchokiu@eduhk.hk">
-      </div>
-      <div>
-        <label for="emailN">Nigel 電郵</label>
-        <input type="email" id="emailN" placeholder="Nigel 的電郵">
-      </div>
+  <header>
+    <p class="brand">Barefoot Asia · AI 補習班</p>
+    <h1>會議安排</h1>
+    <p class="sub">BFA × Chris AI 補習班 · 兩人開同一條連結，睇到同一份資料</p>
+    <div class="clocks" aria-live="off">
+      <div class="clock"><b>悉尼</b><span id="clockSyd">--:--</span></div>
+      <div class="clock"><b>香港</b><span id="clockHk">--:--</span></div>
     </div>
-    <div style="margin-top:12px">
-      <label for="notes">備註（選填）</label>
-      <textarea id="notes" placeholder="議程、要準備的文件等"></textarea>
+  </header>
+
+  <div class="section-title">會議資料</div>
+  <section class="group" aria-label="會議資料">
+    <div class="field">
+      <label for="title">會議主題</label>
+      <input type="text" id="title" placeholder="例：BFA × Chris AI 補習班">
+    </div>
+    <div class="field">
+      <label for="duration">長度（分鐘）</label>
+      <input type="text" id="duration" value="60" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="emailC">Chris 電郵</label>
+      <input type="email" id="emailC" placeholder="Chris 的電郵">
+    </div>
+    <div class="field">
+      <label for="emailN">Nigel 電郵</label>
+      <input type="email" id="emailN" placeholder="Nigel 的電郵">
+    </div>
+    <div class="field">
+      <label for="notes">備註</label>
+      <textarea id="notes" placeholder="議程、要準備的文件等（選填）"></textarea>
     </div>
   </section>
 
-  <!-- 2. Candidate slots -->
-  <section class="card">
-    <h2>2. 建議時段（以香港時間輸入，悉尼時間會自動換算）</h2>
-    <div class="row">
-      <div>
-        <label for="newDate">日期（香港）</label>
-        <input type="date" id="newDate">
+  <div class="section-title">建議時段（以香港時間輸入）</div>
+  <section class="group" aria-label="建議時段">
+    <div class="toolbar">
+      <div class="grow">
+        <small>日期（香港）</small>
+        <input type="date" id="newDate" aria-label="日期（香港）">
       </div>
-      <div>
-        <label for="newTime">開始時間（香港）</label>
-        <input type="time" id="newTime" value="10:00">
+      <div class="grow">
+        <small>開始時間（香港）</small>
+        <input type="time" id="newTime" value="10:00" aria-label="開始時間（香港）">
       </div>
-      <div style="flex:0 0 auto">
-        <button id="addSlot">＋ 加入時段</button>
-      </div>
+      <button class="btn plain" id="addSlot" type="button">加入時段</button>
     </div>
-    <p class="hint">提示：香港全年 UTC+8；悉尼夏令時（十月至四月）為 UTC+11，即相差 3 小時，其餘時間相差 2 小時。程式會按日期自動換算。</p>
-    <table id="slotTable">
-      <thead>
-        <tr>
-          <th>香港時間</th>
-          <th>悉尼時間（Chris）</th>
-          <th>Chris 有空</th>
-          <th>Nigel 有空</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-    <p class="hint" id="emptyHint">尚未加入任何時段。</p>
+    <div id="slotList"></div>
+    <div class="empty" id="emptyHint" style="display:none">尚未加入任何時段。</div>
   </section>
 
-  <!-- 3. Result -->
-  <section class="card">
-    <h2>3. 結果</h2>
-    <div id="result" class="hint">兩人都勾選有空的時段會出現在這裡。</div>
+  <div class="section-title">結果</div>
+  <section class="group" aria-label="結果">
+    <div class="result" id="result" aria-live="polite"></div>
   </section>
 
-  <!-- 4. Share + prompt -->
-  <section class="card">
-    <h2>4. 分享及產生 ChatGPT 指令</h2>
-    <p class="hint">按「複製分享連結」後，兩人開同一條連結，即可睇到同一份資料（勾選會寫入網址，任何一方更改後，複製新連結再傳俾對方）。</p>
-    <div class="row" style="margin-bottom:10px">
-      <div>
-        <label for="pickSlot">用於會議的時段（只列兩人都有空的）</label>
-        <select id="pickSlot" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff"></select>
-      </div>
+  <div class="section-title">分享及 ChatGPT 指令</div>
+  <section class="group" aria-label="分享及指令">
+    <div class="pick">
+      <label for="pickSlot">用於會議的時段（只列兩人都有空的）</label>
+      <select id="pickSlot" aria-label="用於會議的時段"></select>
     </div>
     <div class="actions">
-      <button class="ghost" id="copyLink">複製分享連結</button>
-      <button id="makePrompt">產生 ChatGPT 指令</button>
-      <button class="ghost" id="copyPrompt" disabled>複製指令</button>
-      <button class="danger" id="clearAll">清空</button>
+      <button class="btn plain" id="copyLink" type="button">複製分享連結</button>
+      <button class="btn primary" id="makePrompt" type="button">產生 ChatGPT 指令</button>
+      <button class="btn plain" id="copyPrompt" type="button" disabled>複製指令</button>
+      <button class="btn quiet" id="clearAll" type="button">清空</button>
     </div>
-    <div class="status" id="status"></div>
-    <div style="margin-top:12px">
-      <label for="promptOut">ChatGPT 指令（貼俾 ChatGPT，並啟用 Google Calendar 外掛）</label>
+    <div class="status" id="status" role="status"></div>
+    <div class="prompt-wrap">
       <pre id="promptOut">（未產生）</pre>
     </div>
   </section>
+
+  <footer>時間以各自所在地計算；香港全年 UTC+8，悉尼夏令時為 UTC+11。</footer>
 </main>
 
 <script src="app.js"></script>
