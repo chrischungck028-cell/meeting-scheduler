@@ -10,12 +10,14 @@
     d: "60",
     ec: "chrischungck028@gmail.com",
     en: "NigelAI@barefoot.asia",
-    n: "",
+    n: "會議文件：https://docs.google.com/document/d/1UEtlTDVPht_R0kVcp5mwc7OGquMl3ITXhobLOCmr9TU/edit?usp=sharing",
     s: [
-      { id: "s1", date: "2026-12-04", time: "10:00", c: true, n: false }, // Fri, no timed events
+      // Chris is in Sydney 4–9 Dec (CSAA 8–10 Dec). Flight HX018 leaves SYD 10 Dec 12:35 and lands HKG 19:35,
+      // so no slot on 10 Dec. Return date still to be verified (11 Dec per dictation); 11 Dec slots are only valid if he is in HK.
+      { id: "s1", date: "2026-12-04", time: "15:00", c: true, n: false }, // Fri, after landing 11:05 SYD; 18:00 SYD
       { id: "s2", date: "2026-12-06", time: "10:00", c: true, n: false }, // Sun, no timed events
-      { id: "s3", date: "2026-12-10", time: "16:00", c: true, n: false }, // Thu, after CSAA sessions end (14:00 HK)
-      { id: "s4", date: "2026-12-11", time: "11:00", c: true, n: false }, // Fri, before 17:30 HK commitment
+      { id: "s3", date: "2026-12-11", time: "11:00", c: true, n: false }, // Fri, before 17:30 HK commitment
+      { id: "s4", date: "2026-12-11", time: "15:00", c: true, n: false }, // Fri, ends 16:00 HK
     ],
   };
 
